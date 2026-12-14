@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель — Стоматология SmileCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/admin">🦷 SmileCare — Панель администратора</a>
+        <div class="ms-auto">
+            <a href="/" class="btn btn-outline-light btn-sm">Клиентский портал</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- All Appointments Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Расписание всех записей клиники</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Дата и время</th>
+                    <th>Пациент</th>
+                    <th>Врач</th>
+                    <th>Услуги</th>
+                    <th>Сумма</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="app : ${appointments}">
+                    <td th:text="${app.id}"></td>
+                    <td th:text="${#temporals.format(app.appointmentTime, 'dd.MM.yyyy HH:mm')}"></td>
+                    <td>
+                        <div class="fw-bold" th:text="${app.patient.fullName}"></div>
+                        <small class="text-muted" th:text="${app.patient.phone}"></small>
+                        <div class="small text-danger" th:if="${app.patient.medicalNotes}" th:text="${app.patient.medicalNotes}"></div>
+                    </td>
+                    <td>
+                        <div th:text="${app.dentist.fullName}"></div>
+                        <small class="text-muted" th:text="${app.dentist.specialization}"></small>
+                    </td>
+                    <td>
+                        <span th:each="srv, iterStat : ${app.services}"
+                              th:text="${srv.name + (!iterStat.last ? ', ' : '')}"></span>
+                    </td>
+                    <td class="fw-bold" th:text="${app.totalPrice + ' сом'}"></td>
+                    <td>
+                        <form th:action="@{'/admin/appointments/' + ${app.id} + '/status'}" method="post" class="d-flex gap-1">
+                            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <option th:each="st : ${statuses}"
+                                        th:value="${st}"
+                                        th:text="${st}"
+                                        th:selected="${st == app.status}"></option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{'/admin/appointments/' + ${app.id} + '/delete'}" method="post">
+                            <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Management Forms: Add Dentist & Add Service -->
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Добавить нового врача</div>
+                <div class="card-body">
+                    <form action="/admin/dentists" method="post">
+                        <div class="mb-2">
+                            <label class="form-label">ФИО врача</label>
+                            <input type="text" name="fullName" class="form-control" placeholder="Др. Айбек Султанов" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Специализация</label>
+                            <input type="text" name="specialization" class="form-control" placeholder="Детский стоматолог" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Номер кабинета</label>
+                            <input type="text" name="roomNumber" class="form-control" placeholder="Кабинет 105" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100">Добавить врача</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Добавить новую услугу</div>
+                <div class="card-body">
+                    <form action="/admin/services" method="post">
+                        <div class="mb-2">
+                            <label class="form-label">Название процедуры</label>
+                            <input type="text" name="name" class="form-control" placeholder="Отбеливание зубов" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Цена (сом)</label>
+                            <input type="number" step="0.01" name="price" class="form-control" placeholder="5000" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Длительность (минут)</label>
+                            <input type="number" name="durationMinutes" class="form-control" placeholder="45" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100">Добавить услугу</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

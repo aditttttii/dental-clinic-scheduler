@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Стоматология SmileCare — Запись на приём</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🦷 Стоматология SmileCare</a>
+        <div class="ms-auto">
+            <a href="/admin" class="btn btn-outline-light btn-sm">Панель администратора</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <!-- Alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left column: Booking Form -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Онлайн-запись к стоматологу</div>
+                <div class="card-body">
+                    <form action="/appointments/book" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Ваше ФИО *</label>
+                            <input type="text" name="patientName" class="form-control" placeholder="Иванов Иван" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Номер телефона *</label>
+                            <input type="text" name="phone" class="form-control" placeholder="+996555123456" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Заметки для врача (аллергия, жалобы)</label>
+                            <input type="text" name="medicalNotes" class="form-control" placeholder="Например: аллергия на лидокаин">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Выберите врача *</label>
+                            <select name="dentistId" class="form-select" required>
+                                <option th:each="d : ${dentists}"
+                                        th:value="${d.id}"
+                                        th:text="${d.fullName + ' — ' + d.specialization + ' (' + d.roomNumber + ')'}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Выберите услуги (можно несколько) *</label>
+                            <div class="border rounded p-2 bg-white">
+                                <div class="form-check" th:each="s : ${services}">
+                                    <input class="form-check-input" type="checkbox" name="serviceIds"
+                                           th:value="${s.id}" th:id="${'srv_' + s.id}">
+                                    <label class="form-check-label" th:for="${'srv_' + s.id}"
+                                           th:text="${s.name + ' (' + s.price + ' сом, ' + s.durationMinutes + ' мин)'}">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Дата и время приёма (09:00 – 19:00) *</label>
+                            <input type="datetime-local" name="appointmentTime" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Записаться на приём</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: My Appointments & Clinic Info -->
+        <div class="col-lg-6">
+            <!-- Check my appointments -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-bold">Мои записи</div>
+                <div class="card-body">
+                    <form action="/my-appointments" method="get" class="d-flex gap-2 mb-3">
+                        <input type="text" name="phone" class="form-control"
+                               th:value="${searchedPhone}" placeholder="Введите ваш телефон..." required>
+                        <button type="submit" class="btn btn-secondary">Найти</button>
+                    </form>
+
+                    <div th:if="${myAppointments != null}">
+                        <div th:if="${#lists.isEmpty(myAppointments)}" class="text-muted">
+                            Записей по этому номеру не найдено.
+                        </div>
+                        <div th:each="app : ${myAppointments}" class="border rounded p-3 mb-2 bg-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong th:text="${#temporals.format(app.appointmentTime, 'dd.MM.yyyy HH:mm')}"></strong>
+                                <span class="badge"
+                                      th:classappend="${app.status.name() == 'BOOKED' ? 'bg-primary' : (app.status.name() == 'COMPLETED' ? 'bg-success' : 'bg-danger')}"
+                                      th:text="${app.status}"></span>
+                            </div>
+                            <div class="small text-muted mt-1" th:text="${'Врач: ' + app.dentist.fullName + ' (' + app.dentist.roomNumber + ')'}"></div>
+                            <div class="small mt-1">
+                                Услуги:
+                                <span th:each="srv, iterStat : ${app.services}"
+                                      th:text="${srv.name + (!iterStat.last ? ', ' : '')}"></span>
+                            </div>
+                            <div class="fw-bold mt-1" th:text="${'Итого: ' + app.totalPrice + ' сом'}"></div>
+                            <form th:if="${app.status.name() == 'BOOKED'}"
+                                  th:action="@{'/appointments/' + ${app.id} + '/cancel'}" method="post" class="mt-2">
+                                <input type="hidden" name="phone" th:value="${searchedPhone}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Отменить запись</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price list -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Прайс-лист услуг</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between" th:each="s : ${services}">
+                        <span th:text="${s.name}"></span>
+                        <span class="fw-bold" th:text="${s.price + ' сом'}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
